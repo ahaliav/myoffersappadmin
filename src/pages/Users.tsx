@@ -4,7 +4,7 @@ import { adminApi } from '../api/adminApi';
 import type { AdminCreateUserRequest, AdminUser } from '../api/adminApi';
 import { toAuthError } from '../api/authApi';
 import { useAuth } from '../contexts/AuthContext';
-import { KeyRound, Mail, Pencil, RefreshCw, Shield, User, UserPlus, Ban, CheckCircle2 } from 'lucide-react';
+import { KeyRound, Mail, Pencil, RefreshCw, Shield, User, UserPlus, Ban, CheckCircle2, RotateCcw } from 'lucide-react';
 
 const Title = styled.h1`
   margin: 0 0 1.5rem 0;
@@ -197,6 +197,13 @@ const Message = styled.p<{ $error?: boolean }>`
   font-size: 0.875rem;
 `;
 
+const Hint = styled.p<{ $tone?: 'warn' | 'ok' }>`
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: ${(p) => (p.$tone === 'warn' ? '#b45309' : p.$tone === 'ok' ? '#15803d' : '#475569')};
+`;
+
 const Empty = styled.p`
   color: #64748b;
   margin: 2rem 0 0 0;
@@ -211,6 +218,9 @@ const ERROR_TEXT: Record<string, string> = {
   email_not_configured: 'שליחת מיילים לא מוגדרת בשרת',
   too_soon: 'נשלח קישור לפני פחות מדקה',
   account_disabled: 'החשבון מושבת',
+  user_not_found: 'המשתמש לא נמצא',
+  admin_data_protected: 'בחשבון מנהל אי אפשר למחוק נתונים. אפשר רק להחזיר אותו להתחלה.',
+  confirm_email_mismatch: 'כדי למחוק את הנתונים צריך להקליד בדיוק את המייל של החשבון',
 };
 
 const emptyCreate: AdminCreateUserRequest = { fullName: '', email: '', isAdmin: false, password: '', sendPasswordLink: true };
@@ -231,6 +241,10 @@ export default function Users() {
   const [passwordId, setPasswordId] = useState<number | null>(null);
   const [newPassword, setNewPassword] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
+  const [resetId, setResetId] = useState<number | null>(null);
+  const [resetDelete, setResetDelete] = useState(false);
+  const [resetConfirm, setResetConfirm] = useState('');
+  const [resetDone, setResetDone] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -297,6 +311,7 @@ export default function Users() {
 
   const startEdit = (u: AdminUser) => {
     setPasswordId(null);
+    setResetId(null);
     setEditId(u.id);
     setEditForm({ fullName: u.fullName, email: u.email, isAdmin: u.isAdmin });
   };
@@ -336,6 +351,32 @@ export default function Users() {
       setPasswordId(null);
       setNewPassword('');
       return `הסיסמה של ${u.email} עודכנה. החיבורים הפתוחים שלו נסגרו.`;
+    });
+
+  const openReset = (u: AdminUser) => {
+    setEditId(null);
+    setPasswordId(null);
+    setResetDelete(false);
+    setResetConfirm('');
+    setResetDone(null);
+    setResetId(u.id);
+  };
+
+  const closeReset = () => {
+    setResetId(null);
+    setResetDone(null);
+  };
+
+  const confirmMatches = (u: AdminUser) => resetConfirm.trim().toLowerCase() === u.email.trim().toLowerCase();
+
+  const resetOnboarding = (u: AdminUser) =>
+    run(`reset-${u.id}`, async () => {
+      const r = (await adminApi.resetOnboarding(u.id, resetDelete, resetDelete ? resetConfirm.trim() : undefined)).data;
+      setResetDone(
+        r.dataDeleted
+          ? `החשבון חזר להתחלה ונמחקו ${r.offers} הצעות, ${r.customers} לקוחות ו-${r.products} מוצרים. בכניסה הבאה הוא יעבור את האונבורדינג מהתחלה.`
+          : 'החשבון חזר להתחלה. בכניסה הבאה הוא יעבור את האונבורדינג מהתחלה. ההצעות, הלקוחות והמוצרים נשארו.',
+      );
     });
 
   const sendAll = () => {
@@ -483,6 +524,60 @@ export default function Users() {
                       </Btn>
                     </PanelActions>
                   </Panel>
+                ) : resetId === u.id ? (
+                  <Panel style={{ margin: 0, padding: '0.75rem' }} data-testid={`reset-panel-${u.id}`}>
+                    {resetDone ? (
+                      <>
+                        <Hint $tone="ok">{resetDone}</Hint>
+                        <Hint>אם החשבון מחובר עכשיו בטלפון או במחשב: לצאת ולהיכנס שוב.</Hint>
+                        <PanelActions>
+                          <Btn $small $secondary onClick={closeReset}>
+                            סגירה
+                          </Btn>
+                        </PanelActions>
+                      </>
+                    ) : (
+                      <>
+                        <Hint>
+                          בכניסה הבאה {u.email} יתנהג כמו חשבון חדש: יעבור את האונבורדינג, והצעדים הראשונים, הנקודות הצהובות וההסברים של
+                          כניסה ראשונה יתחילו מאפס.
+                        </Hint>
+                        {u.isAdmin ? (
+                          <Hint>בחשבון מנהל הנתונים תמיד נשארים.</Hint>
+                        ) : (
+                          <Check>
+                            <input type="checkbox" checked={resetDelete} onChange={(e) => setResetDelete(e.target.checked)} />
+                            גם למחוק את ההצעות, הלקוחות והמוצרים (רק לחשבון בדיקה)
+                          </Check>
+                        )}
+                        {resetDelete && !u.isAdmin && (
+                          <>
+                            <Hint $tone="warn">המחיקה סופית ואי אפשר לבטל אותה. כדי לאשר, הקלידו את המייל של החשבון:</Hint>
+                            <Input
+                              dir="ltr"
+                              aria-label="המייל של החשבון לאישור"
+                              placeholder={u.email}
+                              value={resetConfirm}
+                              onChange={(e) => setResetConfirm(e.target.value)}
+                            />
+                          </>
+                        )}
+                        <PanelActions>
+                          <Btn
+                            $small
+                            $danger={resetDelete}
+                            onClick={() => resetOnboarding(u)}
+                            disabled={busy === `reset-${u.id}` || (resetDelete && !confirmMatches(u))}
+                          >
+                            {busy === `reset-${u.id}` ? 'רגע...' : resetDelete ? 'למחוק ולהחזיר להתחלה' : 'להחזיר להתחלה'}
+                          </Btn>
+                          <Btn $small $secondary onClick={closeReset}>
+                            ביטול
+                          </Btn>
+                        </PanelActions>
+                      </>
+                    )}
+                  </Panel>
                 ) : passwordId === u.id ? (
                   <Panel style={{ margin: 0, padding: '0.75rem' }}>
                     <Field>
@@ -525,12 +620,17 @@ export default function Users() {
                       $secondary
                       onClick={() => {
                         setEditId(null);
+                        setResetId(null);
                         setNewPassword('');
                         setPasswordId(u.id);
                       }}
                     >
                       <KeyRound size={14} />
                       קביעת סיסמה
+                    </Btn>
+                    <Btn $small $secondary onClick={() => openReset(u)} title="לעבור שוב את האונבורדינג בלי לפתוח מייל חדש">
+                      <RotateCcw size={14} />
+                      להפוך לחדש
                     </Btn>
                     {!self && (
                       <Btn

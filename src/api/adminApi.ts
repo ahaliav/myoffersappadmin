@@ -67,6 +67,17 @@ export interface AdminCreateUserRequest {
   sendPasswordLink: boolean;
 }
 
+/** "להפוך לחדש": what the server did (the counts are 0 when nothing was deleted). */
+export interface AdminResetOnboardingResult {
+  userId: number;
+  email: string;
+  resetAt: string;
+  dataDeleted: boolean;
+  offers: number;
+  customers: number;
+  products: number;
+}
+
 /** Only the fields that are set change. */
 export interface AdminUpdateUserRequest {
   fullName?: string;
@@ -304,6 +315,10 @@ export const adminApi = {
 
   setUserPassword: (id: number, password: string) =>
     axiosClient.put<AdminUser>(`/api/admin/users/${id}/password`, { password }),
+
+  /** "להפוך לחדש": the next sign-in walks the onboarding again. deleteData needs the account's email typed again (never an admin). */
+  resetOnboarding: (id: number, deleteData: boolean, confirmEmail?: string) =>
+    axiosClient.post<AdminResetOnboardingResult>(`/api/admin/users/${id}/reset-onboarding`, { deleteData, confirmEmail }),
 
   sendPasswordLinksToAll: () =>
     axiosClient.post<AdminBulkLinksResult>('/api/admin/users/send-password-links'),
