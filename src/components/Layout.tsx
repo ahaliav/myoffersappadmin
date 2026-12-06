@@ -22,6 +22,7 @@ import {
   SearchCode,
   ShieldCheck,
   MessageCircle,
+  MapPin,
   KeyRound,
 } from 'lucide-react';
 
@@ -212,6 +213,10 @@ export default function Layout() {
           <NavItem to="/whatsapp">
             <MessageCircle size={20} />
             ערוץ וואטסאפ
+          </NavItem>
+          <NavItem to="/google-maps">
+            <MapPin size={20} />
+            מפות Google
           </NavItem>
           <NavItem to="/role-permissions">
             <KeyRound size={20} />

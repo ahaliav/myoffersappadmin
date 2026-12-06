@@ -27,6 +27,7 @@ import DataSettings from './pages/DataSettings';
 import AiTraces from './pages/AiTraces';
 import AiGuards from './pages/AiGuards';
 import WhatsAppChannel from './pages/WhatsAppChannel';
+import GoogleMaps from './pages/GoogleMaps';
 import RolePermissions from './pages/RolePermissions';
 
 function App() {
@@ -66,6 +67,7 @@ function App() {
               <Route path="ai-traces" element={<AiTraces />} />
               <Route path="ai-guards" element={<AiGuards />} />
               <Route path="whatsapp" element={<WhatsAppChannel />} />
+              <Route path="google-maps" element={<GoogleMaps />} />
               <Route path="role-permissions" element={<RolePermissions />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
