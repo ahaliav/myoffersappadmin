@@ -223,10 +223,10 @@ export default function Login() {
       <Card>
         <Logo>
           <Shield size={32} />
-          TooDay Admin
+          Today Admin
         </Logo>
         <Title>ממשק ניהול</Title>
-        <Subtitle>{forgot ? 'נשלח לך קישור לבחירת סיסמה חדשה' : 'התחבר עם חשבון TooDay'}</Subtitle>
+        <Subtitle>{forgot ? 'נשלח לך קישור לבחירת סיסמה חדשה' : 'התחבר עם חשבון Today'}</Subtitle>
         <Form onSubmit={handleSubmit}>
           {error && <Error>{error}</Error>}
           {notice && <Notice>{notice}</Notice>}

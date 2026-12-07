@@ -135,7 +135,7 @@ export default function Layout() {
       <Sidebar>
         <Logo>
           <Shield size={28} />
-          TooDay Admin
+          Today Admin
         </Logo>
         <Nav>
           <NavItem to="/" end>
