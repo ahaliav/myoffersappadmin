@@ -23,7 +23,7 @@ export interface PriceRange {
   source: string;
   asOf: string;
   status: PriceStatus;
-  origin: 'admin' | 'nightly' | 'upload';
+  origin: 'admin' | 'nightly' | 'quote' | 'upload';
   sourcesCount: number;
   note: string | null;
   reviewedAt: string | null;
@@ -45,7 +45,7 @@ export interface PriceSearchLog {
   id: number;
   label: string;
   workKey: string;
-  result: 'pending' | 'nothing' | 'error';
+  result: 'approved' | 'pending' | 'nothing' | 'error';
   rangeId: number | null;
   webSearches: number;
   detail: string | null;
@@ -63,11 +63,10 @@ export interface PriceCandidate {
 export interface SearchesState {
   last: PriceSearchLog[];
   webSearchesThisMonth: number;
-  next: PriceCandidate[];
 }
 
 export interface SearchResult {
-  result: 'pending' | 'nothing' | 'error';
+  result: 'approved' | 'pending' | 'nothing' | 'error';
   rangeId: number | null;
   webSearches: number;
   detail: string | null;

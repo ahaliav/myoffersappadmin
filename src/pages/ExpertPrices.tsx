@@ -12,9 +12,9 @@ import {
 } from '../api/expertPricesApi';
 
 // ---------------------------------------------------------------------------------------------
-// "מחירי המומחה" (9.12, the sketch Joshua approved): every night the server searches the web for the works that keep
-// coming up in quotes and proposes a range with its sources. Nothing reaches "שאל את המומחה" before it is approved here.
-// The night's switches (on/off, how many works, the hour) are feature settings, edited on this page too.
+// "מחירי המומחה" (9.12 evening, Joshua): no nightly search and no approving every work. A quote line with no market price
+// is searched when the quote is checked; with 3 sites or more its market middle (leaning up) is used at once and saved
+// for everyone. This page shows what was found, lets the admin fix or reject a range, and holds the limits.
 // ---------------------------------------------------------------------------------------------
 
 const money = (n: number) => `${Math.round(n).toLocaleString('he-IL')} ₪`;
@@ -22,8 +22,8 @@ const shortDate = (iso: string | null | undefined) => (iso ? new Date(iso).toLoc
 const today = () => new Date().toISOString().slice(0, 10);
 
 const STATUS_LABEL: Record<PriceStatus, string> = { pending: 'ממתין', approved: 'מאושר', rejected: 'נדחה' };
-const ORIGIN_LABEL: Record<PriceRange['origin'], string> = { nightly: 'חיפוש לילי', admin: 'הוזן ידנית', upload: 'מחירון' };
-const RESULT_LABEL: Record<string, string> = { pending: 'נמצא טווח, ממתין לאישור', nothing: 'לא נמצאו מחירים אמיתיים', error: 'שגיאה' };
+const ORIGIN_LABEL: Record<PriceRange['origin'], string> = { nightly: 'חיפוש לילי', quote: 'מבדיקת הצעה', admin: 'הוזן ידנית', upload: 'מחירון' };
+const RESULT_LABEL: Record<string, string> = { approved: 'נמצא טווח ונכנס לשימוש', pending: 'נמצא טווח, פחות מ־3 אתרים, ממתין', nothing: 'לא נמצאו מחירים אמיתיים', error: 'שגיאה' };
 
 /** Anthropic web search: $10 for 1,000 searches (the tokens of the cheap model come on top, a few cents a night). */
 const SEARCH_USD = 0.01;
@@ -178,7 +178,7 @@ const SourceList = styled.ul`
 
 interface FeatureSetting { key: string; value: string | null }
 
-const NIGHT_KEYS = ['expert_price_search_enabled', 'expert_price_search_per_night', 'expert_price_search_hour'] as const;
+const NIGHT_KEYS = ['expert_price_live_enabled', 'expert_price_live_per_quote', 'expert_price_live_per_day', 'expert_price_auto_min_sources'] as const;
 
 const emptyInput = (): PriceRangeInput => ({ label: '', low: 0, high: 0, unit: '', source: '', asOf: today() });
 
@@ -202,7 +202,7 @@ function RangeForm({ value, onChange }: { value: PriceRangeInput; onChange: (v: 
 }
 
 export default function ExpertPrices() {
-  const [tab, setTab] = useState<PriceStatus | 'all'>('pending');
+  const [tab, setTab] = useState<PriceStatus | 'all'>('approved');
   const [rows, setRows] = useState<PriceRange[] | null>(null);
   const [searches, setSearches] = useState<SearchesState | null>(null);
   const [night, setNight] = useState<Record<string, string>>({});
@@ -260,7 +260,7 @@ export default function ExpertPrices() {
       const { data } = await expertPricesApi.searchNow(searchLabel.trim());
       setSearchLabel('');
       setDone(`${RESULT_LABEL[data.result] ?? data.result}. ${data.webSearches} חיפושים.`);
-      if (data.result === 'pending') setTab('pending');
+      if (data.result === 'pending' || data.result === 'approved') setTab(data.result);
     });
 
   const used = searches?.webSearchesThisMonth ?? 0;
@@ -269,45 +269,51 @@ export default function ExpertPrices() {
     <PageWrap>
       <Title>מחירי המומחה</Title>
       <Lead>
-        כל לילה המערכת מחפשת באינטרנט מחירים לעבודות שחוזרות בהצעות, ומציעה טווח עם המקורות שלו. שום טווח לא מגיע
-        ל"שאל את המומחה" לפני שאישרת אותו כאן. כשאין טווח מאושר, המומחה לא מציג מחיר מול השוק.
+        כשבודקים הצעה ויש בה שורה בלי מחיר שוק, המערכת מחפשת אותה באינטרנט באותו רגע ושומרת את מה שמצאה לכולם.
+        כשיש 3 אתרים ומעלה, הטווח נכנס לשימוש לבד (אמצע השוק, נוטה למעלה). כאן אפשר לתקן או לדחות טווח.
       </Lead>
 
       {error && <Banner $tone="bad">{error}</Banner>}
       {done && <Banner $tone="ok">{done}</Banner>}
 
       <Card>
-        <CardTitle>החיפוש הלילי</CardTitle>
+        <CardTitle>חיפוש מחיר בזמן בדיקה</CardTitle>
         <Row>
           <label>
-            <Select aria-label="החיפוש הלילי" value={night.expert_price_search_enabled || 'on'}
-              onChange={(e) => saveNight('expert_price_search_enabled', e.target.value)}>
+            <Select aria-label="חיפוש בזמן בדיקה" value={night.expert_price_live_enabled || 'on'}
+              onChange={(e) => saveNight('expert_price_live_enabled', e.target.value)}>
               <option value="on">פועל</option>
               <option value="off">כבוי</option>
             </Select>
           </label>
           <label>
             עד{' '}
-            <Select aria-label="עבודות בלילה" value={night.expert_price_search_per_night || '5'}
-              onChange={(e) => saveNight('expert_price_search_per_night', e.target.value)}>
-              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <option key={n} value={n}>{n}</option>)}
+            <Select aria-label="שורות בבדיקה" value={night.expert_price_live_per_quote || '3'}
+              onChange={(e) => saveNight('expert_price_live_per_quote', e.target.value)}>
+              {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
             </Select>{' '}
-            עבודות בלילה
+            שורות בכל בדיקה
           </label>
           <label>
-            בשעה{' '}
-            <Select aria-label="שעה" value={night.expert_price_search_hour || '3'}
-              onChange={(e) => saveNight('expert_price_search_hour', e.target.value)}>
-              {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{`${h}:00`}</option>)}
-            </Select>
+            עד{' '}
+            <Select aria-label="חיפושים ביום" value={night.expert_price_live_per_day || '20'}
+              onChange={(e) => saveNight('expert_price_live_per_day', e.target.value)}>
+              {[5, 10, 20, 50, 100].map((n) => <option key={n} value={n}>{n}</option>)}
+            </Select>{' '}
+            חיפושים ביום
+          </label>
+          <label>
+            טווח נכנס לבד מ־{' '}
+            <Select aria-label="אתרים לאישור לבד" value={night.expert_price_auto_min_sources || '3'}
+              onChange={(e) => saveNight('expert_price_auto_min_sources', e.target.value)}>
+              {[2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
+            </Select>{' '}
+            אתרים
           </label>
         </Row>
         <Muted>
-          החודש: {used} חיפושים, בערך ${(used * SEARCH_USD).toFixed(2)} (בלי הטוקנים של המודל, כמה סנטים בלילה).
+          החודש: {used} חיפושים, בערך ${(used * SEARCH_USD).toFixed(2)} (בלי הטוקנים של המודל, בערך 2–3 סנט לחיפוש).
         </Muted>
-        {searches && searches.next.length > 0 && (
-          <Muted>הלילה ייחפשו: {searches.next.slice(0, Number(night.expert_price_search_per_night || 5)).map((c) => `${c.label} (${c.seen} שורות)`).join(' · ')}</Muted>
-        )}
         <Row>
           <Input aria-label="עבודה לחיפוש" placeholder="לחפש עכשיו עבודה אחת, למשל: החלפת דוד שמש" value={searchLabel}
             style={{ width: '20rem' }} onChange={(e) => setSearchLabel(e.target.value)} />
@@ -400,7 +406,7 @@ export default function ExpertPrices() {
                       <td className="n">{r.unit || '—'}</td>
                       <td>
                         <div>{ORIGIN_LABEL[r.origin] ?? r.origin}{r.sourcesCount > 0 ? ` · ${r.sourcesCount} מקורות` : ''}</div>
-                        {r.origin === 'nightly' && r.sourcesCount < 2 && <Warn>רק מקור אחד, כדאי לבדוק</Warn>}
+                        {r.origin !== 'admin' && r.origin !== 'upload' && r.sourcesCount < 2 && <Warn>רק מקור אחד, כדאי לבדוק</Warn>}
                         {r.sources && r.sources.length > 0 && (
                           openSources === r.id ? (
                             <SourceList>

@@ -24,7 +24,6 @@ const pending: PriceRange = {
 const searches: SearchesState = {
   last: [{ id: 1, label: 'איטום גג', workKey: 'איטום גג', result: 'nothing', rangeId: null, webSearches: 3, detail: null, createdAt: '2026-12-08T01:00:00Z' }],
   webSearchesThisMonth: 12,
-  next: [{ workKey: 'דוד שמש', label: 'דוד שמש', unit: 'יחידה', seen: 4, examples: [] }],
 };
 
 describe('מחירי המומחה', () => {
@@ -33,7 +32,7 @@ describe('מחירי המומחה', () => {
     api.list.mockResolvedValue(ok([pending]));
     api.searches.mockResolvedValue(ok(searches));
     api.blockedSites.mockResolvedValue(ok({ sites: ['snaplingj.co.il'] }));
-    http.get.mockResolvedValue(ok({ settings: [{ key: 'expert_price_search_per_night', value: '5' }, { key: 'expert_price_search_enabled', value: 'on' }] }));
+    http.get.mockResolvedValue(ok({ settings: [{ key: 'expert_price_live_per_quote', value: '3' }, { key: 'expert_price_live_enabled', value: 'on' }] }));
   });
   afterEach(cleanup);
 
@@ -42,10 +41,9 @@ describe('מחירי המומחה', () => {
     expect(await screen.findByText('יריעות ביטומניות')).toBeTruthy();
     expect(screen.getByText('רק מקור אחד, כדאי לבדוק')).toBeTruthy();
     expect(screen.getByText(/החודש: 12 חיפושים, בערך \$0.12/)).toBeTruthy();
-    expect(screen.getByText(/הלילה ייחפשו: דוד שמש \(4 שורות\)/)).toBeTruthy();
     fireEvent.click(screen.getByText('הצג מקורות'));
     expect((screen.getByText('קבלן א').closest('a') as HTMLAnchorElement).href).toBe('https://example.com/roof');
-    expect(api.list).toHaveBeenCalledWith('pending');
+    expect(api.list).toHaveBeenCalledWith('approved');
   });
 
   it('approve sends the id and says the expert uses it from now on', async () => {
@@ -56,11 +54,11 @@ describe('מחירי המומחה', () => {
     expect(api.approve).toHaveBeenCalledWith(7);
   });
 
-  it('the nightly switch saves to the feature settings', async () => {
+  it('the live search limits save to the feature settings', async () => {
     http.put.mockResolvedValue(ok(null));
     render(<ExpertPrices />);
-    fireEvent.change(await screen.findByLabelText('עבודות בלילה'), { target: { value: '3' } });
-    await waitFor(() => expect(http.put).toHaveBeenCalledWith('/api/admin/feature-settings/expert_price_search_per_night', { value: '3' }));
+    fireEvent.change(await screen.findByLabelText('שורות בבדיקה'), { target: { value: '2' } });
+    await waitFor(() => expect(http.put).toHaveBeenCalledWith('/api/admin/feature-settings/expert_price_live_per_quote', { value: '2' }));
   });
 
   it('search now sends the work and reports what came out', async () => {
@@ -68,7 +66,7 @@ describe('מחירי המומחה', () => {
     render(<ExpertPrices />);
     fireEvent.change(await screen.findByLabelText('עבודה לחיפוש'), { target: { value: 'החלפת דוד שמש' } });
     fireEvent.click(screen.getByText('חפש עכשיו'));
-    await screen.findByText('נמצא טווח, ממתין לאישור. 2 חיפושים.');
+    await screen.findByText('נמצא טווח, פחות מ־3 אתרים, ממתין. 2 חיפושים.');
     expect(api.searchNow).toHaveBeenCalledWith('החלפת דוד שמש');
   });
 
