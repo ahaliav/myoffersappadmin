@@ -23,8 +23,7 @@ import {
   ShieldCheck,
   MessageCircle,
   MapPin,
-  KeyRound,
-} from 'lucide-react';
+  KeyRound, Scale } from 'lucide-react';
 
 const Page = styled.div`
   display: flex;
@@ -213,6 +212,10 @@ export default function Layout() {
           <NavItem to="/whatsapp">
             <MessageCircle size={20} />
             ערוץ וואטסאפ
+          </NavItem>
+          <NavItem to="/expert-prices">
+            <Scale size={20} />
+            מחירי המומחה
           </NavItem>
           <NavItem to="/google-maps">
             <MapPin size={20} />
