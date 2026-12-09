@@ -5,7 +5,7 @@ import ExpertPrices from './ExpertPrices';
 vi.mock('../api/expertPricesApi', async (orig) => ({
   ...(await orig<typeof import('../api/expertPricesApi')>()),
   expertPricesApi: {
-    list: vi.fn(), add: vi.fn(), edit: vi.fn(), approve: vi.fn(), reject: vi.fn(), remove: vi.fn(), searches: vi.fn(), searchNow: vi.fn(),
+    list: vi.fn(), add: vi.fn(), edit: vi.fn(), approve: vi.fn(), reject: vi.fn(), remove: vi.fn(), searches: vi.fn(), searchNow: vi.fn(), blockedSites: vi.fn(), setBlockedSites: vi.fn(),
   },
 }));
 vi.mock('../api/axiosClient', () => ({ default: { get: vi.fn(), put: vi.fn() } }));
@@ -32,6 +32,7 @@ describe('מחירי המומחה', () => {
     vi.clearAllMocks();
     api.list.mockResolvedValue(ok([pending]));
     api.searches.mockResolvedValue(ok(searches));
+    api.blockedSites.mockResolvedValue(ok({ sites: ['snaplingj.co.il'] }));
     http.get.mockResolvedValue(ok({ settings: [{ key: 'expert_price_search_per_night', value: '5' }, { key: 'expert_price_search_enabled', value: 'on' }] }));
   });
   afterEach(cleanup);
@@ -69,5 +70,16 @@ describe('מחירי המומחה', () => {
     fireEvent.click(screen.getByText('חפש עכשיו'));
     await screen.findByText('נמצא טווח, ממתין לאישור. 2 חיפושים.');
     expect(api.searchNow).toHaveBeenCalledWith('החלפת דוד שמש');
+  });
+
+  it('the blocked sites are shown and saved', async () => {
+    api.setBlockedSites.mockResolvedValue(ok({ sites: ['snaplingj.co.il', 'example.com'] }));
+    render(<ExpertPrices />);
+    const field = await screen.findByLabelText('אתרים שלא משתמשים בהם') as HTMLInputElement;
+    await waitFor(() => expect(field.value).toBe('snaplingj.co.il'));
+    fireEvent.change(field, { target: { value: 'snaplingj.co.il, example.com' } });
+    fireEvent.click(screen.getByText('שמור'));
+    await screen.findByText('נשמר. החיפוש לא ישתמש באתרים האלה.');
+    expect(api.setBlockedSites).toHaveBeenCalledWith('snaplingj.co.il, example.com');
   });
 });

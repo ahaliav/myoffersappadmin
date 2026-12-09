@@ -215,15 +215,18 @@ export default function ExpertPrices() {
   const [add, setAdd] = useState<PriceRangeInput>(emptyInput());
   const [searchLabel, setSearchLabel] = useState('');
   const [openSources, setOpenSources] = useState<number | null>(null);
+  const [blocked, setBlocked] = useState('');
 
   const load = useCallback(async () => {
     setError(null);
     try {
-      const [list, s, f] = await Promise.all([
+      const [list, s, f, b] = await Promise.all([
         expertPricesApi.list(tab),
         expertPricesApi.searches(),
         axiosClient.get<{ settings: FeatureSetting[] }>('/api/admin/feature-settings'),
+        expertPricesApi.blockedSites(),
       ]);
+      setBlocked(b.data.sites.join(', '));
       setRows(list.data);
       setSearches(s.data);
       setNight(Object.fromEntries(f.data.settings.filter((x) => (NIGHT_KEYS as readonly string[]).includes(x.key)).map((x) => [x.key, x.value ?? ''])));
@@ -313,6 +316,18 @@ export default function ExpertPrices() {
           </Btn>
         </Row>
         {busy === 'search' && <Muted>מחפש באינטרנט, זה לוקח עד דקה…</Muted>}
+        <Row>
+          <label>
+            אתרים שלא משתמשים בהם{' '}
+            <Input aria-label="אתרים שלא משתמשים בהם" placeholder="למשל: האתר שלך, אתר עם מחירים לא אמינים" value={blocked}
+              style={{ width: '24rem' }} onChange={(e) => setBlocked(e.target.value)} />
+          </label>
+          <Btn type="button" disabled={busy !== null}
+            onClick={() => run('blocked', () => expertPricesApi.setBlockedSites(blocked), 'נשמר. החיפוש לא ישתמש באתרים האלה.')}>
+            שמור
+          </Btn>
+        </Row>
+        <Muted>אפשר כמה אתרים, עם פסיק ביניהם. החיפוש מתבקש לדלג עליהם, ואם בכל זאת הגיע מחיר מהם, הוא לא נשמר.</Muted>
       </Card>
 
       <Card>

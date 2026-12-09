@@ -84,4 +84,6 @@ export const expertPricesApi = {
   remove: (id: number) => axiosClient.delete(`${base}/${id}`),
   searches: () => axiosClient.get<SearchesState>(`${base}/searches`),
   searchNow: (label: string, unit?: string) => axiosClient.post<SearchResult>(`${base}/search`, { label, unit: unit || null }),
+  blockedSites: () => axiosClient.get<{ sites: string[] }>(`${base}/blocked-sites`),
+  setBlockedSites: (sites: string) => axiosClient.put<{ sites: string[] }>(`${base}/blocked-sites`, { sites }),
 };
