@@ -4,6 +4,8 @@ import { Save, ArrowUp, Trash2, Plus } from 'lucide-react';
 import { agentSettingsApi, type AgentSettings as Data } from '../api/agentSettingsApi';
 import CustomStates from './CustomStates';
 import BuiltInStates from './BuiltInStates';
+import CardFeedback from './CardFeedback';
+import CardSamples from './CardSamples';
 
 const PageWrap = styled.div`direction: rtl; text-align: right;`;
 const Title = styled.h1`margin: 0 0 0.5rem; font-size: 1.75rem; font-weight: 700; color: #0f172a;`;
@@ -25,7 +27,7 @@ const Btn = styled.button`
 `;
 const ErrorText = styled.p`color: #b91c1c; font-size: 0.875rem;`;
 
-type TabKey = 'numbers' | 'texts' | 'lists' | 'builtin' | 'states' | 'history';
+type TabKey = 'numbers' | 'texts' | 'lists' | 'builtin' | 'states' | 'samples' | 'feedback' | 'history';
 
 const LIST_NAMES: Record<string, string> = {
   client_agent_topics: 'נושאי הודעה (הנחיה לכל נושא)',
@@ -90,6 +92,8 @@ export default function AgentSettings() {
         <Tab $on={tab === 'lists'} onClick={() => setTab('lists')}>טבלאות ({data.lists.length})</Tab>
         <Tab $on={tab === 'builtin'} onClick={() => setTab('builtin')}>מצבים</Tab>
         <Tab $on={tab === 'states'} onClick={() => setTab('states')}>מצבים מותאמים</Tab>
+        <Tab $on={tab === 'samples'} onClick={() => setTab('samples')}>בדיקה</Tab>
+        <Tab $on={tab === 'feedback'} onClick={() => setTab('feedback')}>דירוגים</Tab>
         <Tab $on={tab === 'history'} onClick={() => setTab('history')}>היסטוריה</Tab>
       </Tabs>
       {error && <ErrorText role="alert">{error}</ErrorText>}
@@ -190,6 +194,8 @@ export default function AgentSettings() {
 
       {tab === 'builtin' && <BuiltInStates />}
       {tab === 'states' && <CustomStates />}
+      {tab === 'samples' && <CardSamples />}
+      {tab === 'feedback' && <CardFeedback />}
 
       {tab === 'history' && data.history.map((h) => (
         <Card key={h.key + h.changedAt}>

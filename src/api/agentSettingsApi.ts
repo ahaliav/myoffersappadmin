@@ -22,7 +22,25 @@ export interface StateRule { order: number; dot: 'Yes' | 'Once' | 'OnceAYear' | 
 export interface StateRow { key: string; line: string | null; rule: StateRule; saved: boolean; code: StateRule }
 export interface StatesData { states: StateRow[]; buttonKeys: string[] }
 
+/** 10.12 round 2 (item 39): the card's 👍👎. */
+export interface FeedbackItem { id: number; createdAt: string; intent: string; thumbs: number; reason: string | null; answerText: string | null; userId: number }
+export interface FeedbackData { counts: { intent: string; up: number; down: number }[]; items: FeedbackItem[] }
+
+/** 10.12 round 2 (item 30): sample customers for trying a prompt draft. */
+export interface Sample { key: string; name: string; typeKey: string; dataText: string; updatedAt: string }
+export interface SampleAction { key: string; label: string; request: string }
+export interface SamplesData { samples: Sample[]; actions: SampleAction[]; drafts: string[]; runCostUsd: number }
+export interface SampleAnswer { text: string | null; costUsd: number | null; failed: boolean }
+export interface SampleRun { active: SampleAnswer; draft: SampleAnswer }
+
 export const agentSettingsApi = {
+  feedback: (intent?: string) =>
+    axiosClient.get<FeedbackData>('/api/admin/agent-settings/feedback', { params: intent ? { intent } : {} }).then((r) => r.data),
+  samples: () => axiosClient.get<SamplesData>('/api/admin/agent-settings/samples').then((r) => r.data),
+  saveSample: (key: string, body: { name: string; typeKey: string; dataText: string }) =>
+    axiosClient.put<Sample>(`/api/admin/agent-settings/samples/${encodeURIComponent(key)}`, body).then((r) => r.data),
+  runSample: (sampleKey: string, action: string, request?: string) =>
+    axiosClient.post<SampleRun>('/api/admin/agent-settings/samples/run', { sampleKey, action, request }, { timeout: 120000 }).then((r) => r.data),
   states: () => axiosClient.get<StatesData>('/api/admin/agent-settings/states').then((r) => r.data),
   setState: (key: string, rule: StateRule) => axiosClient.put(`/api/admin/agent-settings/states/${encodeURIComponent(key)}`, rule),
   resetState: (key: string) => axiosClient.delete(`/api/admin/agent-settings/states/${encodeURIComponent(key)}`),
