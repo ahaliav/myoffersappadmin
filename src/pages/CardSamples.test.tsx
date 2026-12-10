@@ -40,10 +40,13 @@ describe('CardSamples · 10.12 round 2 item 30', () => {
     fireEvent.change(await screen.findByLabelText('נתוני הלקוח'), { target: { value: 'איטום גג · 9,000 ₪' } });
     fireEvent.click(screen.getByRole('button', { name: /שמור נתונים/ }));
     await waitFor(() => expect(api.saveSample).toHaveBeenCalledWith('sent_unopened', { name: 'אבי כהן', typeKey: 'private', dataText: 'איטום גג · 9,000 ₪' }));
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     fireEvent.click(screen.getByRole('button', { name: /הרץ הכל/ }));
-    expect(confirm.mock.calls[0][0]).toContain('$0.004');
+    expect(screen.getByText(/2 קריאות ל-AI, בערך \$0.004/)).toBeTruthy(); // the price, in the page, before anything runs
+    fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
     expect(api.runSample).not.toHaveBeenCalled(); // declined → nothing runs
+    fireEvent.click(screen.getByRole('button', { name: /הרץ הכל/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'כן, להריץ' }));
+    await waitFor(() => expect(api.runSample).toHaveBeenCalledTimes(1));
   });
 });
 

@@ -28,4 +28,16 @@ describe('BuiltInStates · 10.12 card item 23', () => {
       buttons: [{ key: 'draft_message', label: 'נסח הודעה קצרה' }, { key: 'call_prep', label: 'מה לזכור לפני שיחה?' }, { key: 'raise_chances', label: 'raise_chances' }],
     }));
   });
+
+  it('"ברירת מחדל" asks in the page, and only "כן, להחזיר" resets', async () => {
+    api.states.mockResolvedValue({ states: [{ key: 'hesitant', line: 'x', rule: code, saved: true, code }], buttonKeys: [] });
+    api.resetState.mockResolvedValue({} as never);
+    render(<BuiltInStates />);
+    fireEvent.click(await screen.findByRole('button', { name: /ברירת מחדל/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'ביטול' }));
+    expect(api.resetState).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /ברירת מחדל/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'כן, להחזיר' }));
+    await waitFor(() => expect(api.resetState).toHaveBeenCalledWith('hesitant'));
+  });
 });

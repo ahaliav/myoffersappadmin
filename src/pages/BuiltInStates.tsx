@@ -28,6 +28,7 @@ export default function BuiltInStates() {
   const [drafts, setDrafts] = useState<Record<string, StateRule>>({});
   const [saving, setSaving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [confirmReset, setConfirmReset] = useState<string | null>(null);
 
   const load = () => agentSettingsApi.states().then((d) => { setRows(d.states); setKeys(d.buttonKeys); }).catch(() => setError('לא הצלחתי לטעון'));
   useEffect(() => { void load(); }, []);
@@ -103,10 +104,15 @@ export default function BuiltInStates() {
                 <Save size={14} /> שמור
               </Btn>
               {changed && <Ghost type="button" onClick={() => setDrafts((d) => { const next = { ...d }; delete next[row.key]; return next; })}>בטל שינוי</Ghost>}
-              {row.saved && (
-                <Ghost type="button" disabled={saving === row.key} onClick={() => {
-                  if (window.confirm(`להחזיר את "${row.key}" לברירת המחדל של הקוד?`)) void run(row.key, () => agentSettingsApi.resetState(row.key));
-                }}><RotateCcw size={14} /> ברירת מחדל</Ghost>
+              {row.saved && confirmReset !== row.key && (
+                <Ghost type="button" disabled={saving === row.key} onClick={() => setConfirmReset(row.key)}><RotateCcw size={14} /> ברירת מחדל</Ghost>
+              )}
+              {row.saved && confirmReset === row.key && (
+                <>
+                  <Muted>להחזיר לברירת המחדל של הקוד?</Muted>
+                  <Btn type="button" onClick={() => { setConfirmReset(null); void run(row.key, () => agentSettingsApi.resetState(row.key)); }}>כן, להחזיר</Btn>
+                  <Ghost type="button" onClick={() => setConfirmReset(null)}>ביטול</Ghost>
+                </>
               )}
             </Row>
           </Card>

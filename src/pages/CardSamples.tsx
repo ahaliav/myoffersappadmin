@@ -39,6 +39,7 @@ export default function CardSamples() {
   const [request, setRequest] = useState<Record<string, string>>({});
   const [runs, setRuns] = useState<Record<string, SampleRun | 'running' | 'failed'>>({});
   const [error, setError] = useState<string | null>(null);
+  const [confirmAll, setConfirmAll] = useState(false);
 
   useEffect(() => { agentSettingsApi.samples().then(setData).catch(() => setError('לא הצלחתי לטעון את הדוגמאות')); }, []);
   if (error) return <ErrorText>{error}</ErrorText>;
@@ -53,8 +54,7 @@ export default function CardSamples() {
     } catch { setRuns((r) => ({ ...r, [s.key]: 'failed' })); }
   };
   const runAll = async () => {
-    const cost = (data.runCostUsd * data.samples.length).toFixed(3);
-    if (!window.confirm(`להריץ את כל ${data.samples.length} הדוגמאות? ${data.samples.length * 2} קריאות ל-AI, בערך $${cost}.`)) return;
+    setConfirmAll(false);
     for (const s of data.samples) await run(s);
   };
   const save = async (key: string) => {
@@ -68,7 +68,16 @@ export default function CardSamples() {
   return (
     <div>
       <Bar>
-        <Btn onClick={runAll}><Play size={14} /> הרץ הכל</Btn>
+        {!confirmAll && <Btn onClick={() => setConfirmAll(true)}><Play size={14} /> הרץ הכל</Btn>}
+        {confirmAll && (
+          <>
+            <Muted>
+              להריץ את כל {data.samples.length} הדוגמאות? {data.samples.length * 2} קריאות ל-AI, בערך ${(data.runCostUsd * data.samples.length).toFixed(3)}.
+            </Muted>
+            <Btn onClick={runAll}>כן, להריץ</Btn>
+            <Ghost onClick={() => setConfirmAll(false)}>ביטול</Ghost>
+          </>
+        )}
         <Muted>
           {data.drafts.length === 0
             ? 'אין עכשיו טיוטה בפרומפטים של הכרטיס: שני הצדדים יהיו זהים. עורכים טיוטה ב"כתיבה עם AI" (client_agent).'
