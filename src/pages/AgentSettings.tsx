@@ -3,6 +3,7 @@ import styled from 'styled-components';
 import { Save, ArrowUp, Trash2, Plus } from 'lucide-react';
 import { agentSettingsApi, type AgentSettings as Data } from '../api/agentSettingsApi';
 import CustomStates from './CustomStates';
+import BuiltInStates from './BuiltInStates';
 
 const PageWrap = styled.div`direction: rtl; text-align: right;`;
 const Title = styled.h1`margin: 0 0 0.5rem; font-size: 1.75rem; font-weight: 700; color: #0f172a;`;
@@ -24,18 +25,21 @@ const Btn = styled.button`
 `;
 const ErrorText = styled.p`color: #b91c1c; font-size: 0.875rem;`;
 
-type TabKey = 'numbers' | 'texts' | 'lists' | 'states' | 'history';
+type TabKey = 'numbers' | 'texts' | 'lists' | 'builtin' | 'states' | 'history';
 
 const LIST_NAMES: Record<string, string> = {
   client_agent_topics: 'נושאי הודעה (הנחיה לכל נושא)',
   client_agent_intents: 'כוונות הנתב (תיאור · דוגמאות)',
   client_agent_types: 'סוגי לקוח',
+  client_agent_patterns: 'דפוסים של הלקוח (ניסוח · פעיל). {n} {x} {days} {text} מתמלאים מהקוד; הספים בלשונית "מספרים ומתגים" (client_agent.pattern.*)',
+  client_agent_topic_needs: 'מה חסר לנושא הודעה (השאלה שנשאלת כשחסר, בלי AI)',
 };
 
 /** AI-25: Today smart's ready questions ("שאלות נפוצות"), one list per screen (general_chips.{screen}). */
 const CHIP_SCREENS: Record<string, string> = {
   home: 'בית', customers: 'לקוחות', offers: 'הצעות', data: 'נתונים', revenues: 'הכנסות', calendar: 'יומן',
 };
+const STATE_RULE = 'client_state.rule.';
 const chipList = (screen: string) => `general_chips.${screen}`;
 const LIST_TITLES: Record<string, string> = {
   ...LIST_NAMES,
@@ -84,6 +88,7 @@ export default function AgentSettings() {
         <Tab $on={tab === 'numbers'} onClick={() => setTab('numbers')}>מספרים ומתגים ({data.settings.length})</Tab>
         <Tab $on={tab === 'texts'} onClick={() => setTab('texts')}>טקסטים ({data.texts.length})</Tab>
         <Tab $on={tab === 'lists'} onClick={() => setTab('lists')}>טבלאות ({data.lists.length})</Tab>
+        <Tab $on={tab === 'builtin'} onClick={() => setTab('builtin')}>מצבים</Tab>
         <Tab $on={tab === 'states'} onClick={() => setTab('states')}>מצבים מותאמים</Tab>
         <Tab $on={tab === 'history'} onClick={() => setTab('history')}>היסטוריה</Tab>
       </Tabs>
@@ -183,11 +188,20 @@ export default function AgentSettings() {
         );
       })}
 
+      {tab === 'builtin' && <BuiltInStates />}
       {tab === 'states' && <CustomStates />}
 
       {tab === 'history' && data.history.map((h) => (
         <Card key={h.key + h.changedAt}>
-          <Row><Key>{h.key}</Key><span>{h.value}</span><Muted>{new Date(h.changedAt).toLocaleString('he-IL')} · {h.changedBy ?? '—'}</Muted></Row>
+          <Row>
+            <Key>{h.key}</Key><span>{h.value}</span><Muted>{new Date(h.changedAt).toLocaleString('he-IL')} · {h.changedBy ?? '—'}</Muted>
+            {/* 10.12 (card, item 23): a state's saved rule can be brought back. */}
+            {h.key.startsWith(STATE_RULE) && h.value.startsWith('{') && (
+              <Btn type="button" disabled={saving === 'h:' + h.key + h.changedAt} onClick={() => {
+                if (window.confirm('לחזור לגרסה הזו של המצב?')) void save('h:' + h.key + h.changedAt, () => agentSettingsApi.setState(h.key.slice(STATE_RULE.length), JSON.parse(h.value)));
+              }}>חזור לגרסה</Btn>
+            )}
+          </Row>
         </Card>
       ))}
     </PageWrap>

@@ -16,7 +16,16 @@ export interface AgentSettings {
   history: AgentHistory[];
 }
 
+/** 10.12 (card, item 23): a built-in state as the admin controls it. dot: Yes / Once / OnceAYear / No. */
+export interface StateButton { key: string; label: string }
+export interface StateRule { order: number; dot: 'Yes' | 'Once' | 'OnceAYear' | 'No'; active: boolean; buttons: StateButton[] }
+export interface StateRow { key: string; line: string | null; rule: StateRule; saved: boolean; code: StateRule }
+export interface StatesData { states: StateRow[]; buttonKeys: string[] }
+
 export const agentSettingsApi = {
+  states: () => axiosClient.get<StatesData>('/api/admin/agent-settings/states').then((r) => r.data),
+  setState: (key: string, rule: StateRule) => axiosClient.put(`/api/admin/agent-settings/states/${encodeURIComponent(key)}`, rule),
+  resetState: (key: string) => axiosClient.delete(`/api/admin/agent-settings/states/${encodeURIComponent(key)}`),
   get: () => axiosClient.get<AgentSettings>('/api/admin/agent-settings').then((r) => r.data),
   setSetting: (key: string, value: string) => axiosClient.put(`/api/admin/agent-settings/settings/${encodeURIComponent(key)}`, { value }),
   setText: (key: string, value: string) => axiosClient.put(`/api/admin/agent-settings/texts/${encodeURIComponent(key)}`, { value }),
